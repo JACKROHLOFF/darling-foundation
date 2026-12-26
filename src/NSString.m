@@ -190,6 +190,14 @@ OBJC_PROTOCOL_IMPL_POP
             regexOpts |= NSRegularExpressionCaseInsensitive;
         }
         regex = [[NSRegularExpression alloc] initWithPattern:pattern options:regexOpts error:&err];
+        if (regex == nil)
+        {
+            // QUIRK: a pattern that isn't a regular expression replaces nothing and doesn't raise.
+            // Not documented. Evidence: black-box observation on macOS 27.3 (tier 2); swift-corelibs-foundation does the same.
+            // Test: tests/nsstring-replace-invalid-pattern.m
+            [key release];
+            return 0;
+        }
         [regexCache setObject:regex forKey:key];
     }
     NSMatchingOptions opts = 0;
@@ -199,6 +207,7 @@ OBJC_PROTOCOL_IMPL_POP
     }
     NSUInteger found = [regex replaceMatchesInString:self options:opts range:searchRange withTemplate:replacementTemplate];
     [regex release];
+    [key release];
     return found;
 }
 
